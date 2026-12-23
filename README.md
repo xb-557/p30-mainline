@@ -11,7 +11,7 @@ This repository complements two sibling repositories:
 
 ```text
 device/       Distro-agnostic FHS overlay + manifest (p30-device-support)
-distros/      arch-f2fs recipe, PKGBUILDs, p30-libcamera, Denial patches/proxy
+distros/      arch-f2fs recipe, PKGBUILDs, p30-libcamera, Denial patches
 scripts/      Kernel build helper, packagers, guarded flasher, ACM tools
 kernel/       Kernel facts (patch series, DTS, config, initramfs, base.rev)
 vsp/          VSP IP20 driver references and decoder verification tools
