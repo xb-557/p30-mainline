@@ -11,7 +11,7 @@
 
 - 本目录**不包含**任何原厂二进制：`libomx_avcdec_hw_sprd.so`、`libomx_hevcdec_hw_sprd.so`、`libomx_vpxdec_hw_sprd.so`、`libomx_vp9dec_hw_sprd.so`、`libp30.so` 及转换后的副本均需从**你自己设备的原厂固件/分区**提取，不能由本仓库分发。
 - `prepare_decoder.py` 等脚本只做本地转换与校验，不随附原厂代码；使用前请确认你所在司法辖区对设备固件/原厂库的备份与修改规定。
-- 用户态 VA-API 解码驱动见独立仓库 `libva-sprd-vsp`；内核侧补丁已包含在 `linux-build` 仓库的补丁队列中。
+- 用户态 VA-API 解码驱动见独立仓库 `p30-libva-sprd-vsp`；内核侧补丁已包含在 `p30-linux-build` 仓库的补丁队列中。
 
 ## 证据文件命名
 

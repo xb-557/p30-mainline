@@ -8,7 +8,7 @@
 2. **多文件系统内置 initramfs**：`initramfs/init` 锁定 `PARTNAME=linux`（`start=98320384`，`size=145952768`），按超级块魔数自动识别 `f2fs`/`ext4`/`btrfs`，F2FS 以 `ro,norecovery` 检视后再 `rw,lazytime,compress_algorithm=zstd,compress_chksum,atgc,gc_merge` 挂载。
 3. **板级标准包**（由 `scripts/pack_device.py --format arch` 和 `scripts/pack_vaapi.py` 生成 `PKGBUILD`）：
    - `p30-device-support`（systemd 服务、音频 UCM2/WirePlumber、NM 固定 MAC + `pmf=1`、休眠 hook、关机刷盘 hook、旁路充电 `p30-battery-care`、ZSTD ZRAM `p30-zram`）
-   - `libva-sprd-vsp`（MIT，VSP IP20 VA-API 驱动，见独立仓库 `libva-sprd-vsp`）
+   - `libva-sprd-vsp`（MIT，VSP IP20 VA-API 驱动，见独立仓库 `p30-libva-sprd-vsp`）
    - `p30-vsp-vendor`（非自由，原厂 4 路 OMX 解码运行库，仅本地构建，不随仓库分发）
 
 ## 二、F2FS 格式化与挂载参数
