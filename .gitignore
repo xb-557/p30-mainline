@@ -16,10 +16,10 @@ __pycache__/
 *.pkg.tar.*
 *.img
 *.dtb
-backup/
-firmware/
-inputs/
-keys/
-evidence/
-tools/
-out/
+/backup/
+/firmware/
+/inputs/
+/keys/
+/evidence/
+/tools/
+/out/
