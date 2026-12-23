@@ -2,9 +2,10 @@
 
 Board support for running mainline Linux on the **Teclast P30 (P5Y6 / Unisoc UMS9230 / T606)** tablet, with an **Arch Linux ARM + F2FS + Denial** reference recipe. The device layer is distro-agnostic and can also generate Debian/RPM packages.
 
-This repository complements two sibling repositories:
+This repository complements three sibling repositories:
 
-- `linux` — kernel patch series, DTS, config and initramfs for the P30.
+- `p30-linux-full` (repo `linux`) — complete kernel source tree, directly buildable.
+- `linux-build` — kernel patch series, DTS, config and initramfs for the P30.
 - `libva-sprd-vsp` — standalone MIT VA-API driver for the VSP IP20 video decoder.
 
 ## Repository layout
@@ -18,13 +19,13 @@ vsp/          VSP IP20 driver references and decoder verification tools
 docs/         Public status and flashing guide
 ```
 
-`kernel/` mirrors the deliverable files of the `linux` repository so the packaging/build helpers work in one checkout. The `linux` repository remains the place for the kernel fork and full patch review.
+`kernel/` mirrors the deliverable files of the `linux-build` repository so the packaging/build helpers work in one checkout. `p30-linux-full` (repo `linux`) holds the complete kernel source; `linux-build` remains the place for the patch series and review.
 
 ## Quick start
 
 ### 1. Kernel
 
-Apply the patch series from the sibling `linux` repository to the baseline (`ums9230-mainline` Linux 7.1.0-rc1), or build on a Linux machine using `scripts/build_kernel.py` (requires a configured kernel Git checkout, cross toolchain and your own stock `boot_b` template; see the script header).
+Apply the patch series from the sibling `linux-build` repository to the baseline (`ums9230-mainline` Linux 7.1.0-rc1), or build directly from the sibling `p30-linux-full` (repo `linux`) tree, or build on a Linux machine using `scripts/build_kernel.py` (requires a configured kernel Git checkout, cross toolchain and your own stock `boot_b` template; see the script header).
 
 Outputs: ARM64 `Image`, `ums9230-teclast-p30.dtb`, `p30.config` and an optional `boot.img`.
 
