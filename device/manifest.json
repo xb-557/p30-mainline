@@ -5,7 +5,7 @@
   "summary": "Teclast P30 (P5Y6 / UMS9230) mainline Linux device support",
   "description": "Distro-agnostic systemd services, ALSA UCM2, WirePlumber/PipeWire audio routing, NetworkManager Wi-Fi defaults, and suspend hooks for Teclast P30 (P5Y6) running mainline Linux.",
   "license": "GPL-2.0-only",
-  "maintainer": "P30 Mainline Port <p30@localhost>",
+  "maintainer": "DeepSeek <noreply@deepseek.com>",
   "url": "https://github.com/teclast-p30-mainline",
   "arch": {
     "deb": "all",
