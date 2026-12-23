@@ -1,0 +1,37 @@
+{
+  "name": "p30-device-support",
+  "version": "0.158",
+  "release": "1",
+  "summary": "Teclast P30 (P5Y6 / UMS9230) mainline Linux device support",
+  "description": "Distro-agnostic systemd services, ALSA UCM2, WirePlumber/PipeWire audio routing, NetworkManager Wi-Fi defaults, and suspend hooks for Teclast P30 (P5Y6) running mainline Linux.",
+  "license": "GPL-2.0-only",
+  "maintainer": "P30 Mainline Port <p30@localhost>",
+  "url": "https://github.com/teclast-p30-mainline",
+  "arch": {
+    "deb": "all",
+    "arch": "any",
+    "rpm": "noarch"
+  },
+  "enable_units": [
+    "p30-console.service",
+    "p30-wlan.service",
+    "p30-bt.service",
+    "p30-pmsys.service",
+    "p30-screen.service",
+    "p30-cpu7-guard.service",
+    "p30-eight-core.service",
+    "p30-battery-care.service",
+    "p30-zram.service"
+  ],
+  "executable_prefixes": [
+    "usr/bin/",
+    "usr/local/bin/",
+    "usr/lib/p30/",
+    "usr/lib/systemd/system-sleep/",
+    "usr/lib/systemd/system-shutdown/"
+  ],
+  "conffile_prefixes": [
+    "etc/"
+  ],
+  "post_setup": "/usr/lib/p30/p30-device-setup.sh"
+}

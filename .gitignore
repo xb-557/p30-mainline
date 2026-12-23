@@ -1,0 +1,25 @@
+# Private assets, build outputs and local test data are never committed.
+__pycache__/
+*.py[cod]
+*.o
+*.so
+*.so.*
+*.pem
+*.key
+*.log
+*.tar
+*.tar.gz
+*.tar.zst
+*.tar.zst.*
+*.deb
+*.rpm
+*.pkg.tar.*
+*.img
+*.dtb
+backup/
+firmware/
+inputs/
+keys/
+evidence/
+tools/
+out/

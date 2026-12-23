@@ -1,0 +1,40 @@
+{
+  "name": "p30-firmware-nonfree",
+  "version": "0.145",
+  "release": "1",
+  "summary": "Teclast P30 (P5Y6 / UMS9230) extracted vendor firmware bundle (local non-free)",
+  "license": "LicenseRef-Proprietary",
+  "target_base": "usr/lib/firmware",
+  "blobs": [
+    {
+      "source": "inputs/p5y6.fw",
+      "dest": "usr/lib/firmware/silead/p5y6.fw",
+      "size": 38016,
+      "sha256": "01517ee22fee55c69952f0c39f45428bcaee74ea8a525e85aa5450b688973933"
+    },
+    {
+      "source": "inputs/bt_config_pskey.bin",
+      "dest": "usr/lib/firmware/sprd/bt_config_pskey.bin",
+      "size": 160,
+      "sha256": "3d9e89d397247030bf65f748b13f01d451e95e7ca75f52e0b57daae03f0737dd"
+    },
+    {
+      "source": "inputs/bt_config_rf.bin",
+      "dest": "usr/lib/firmware/sprd/bt_config_rf.bin",
+      "size": 252,
+      "sha256": "42dd6d95edef860b30c205cfa7bf84749c2dae5dffde383012498c9c798ae454"
+    },
+    {
+      "source": "inputs/regulatory.db",
+      "dest": "usr/lib/firmware/regulatory.db",
+      "size": 6348,
+      "sha256": "7e236caecd939c8ec98be4870bf30422f28ffef2565a38aaaa2d9ddabd0c2641"
+    },
+    {
+      "source": "inputs/regulatory.db.p7s",
+      "dest": "usr/lib/firmware/regulatory.db.p7s",
+      "size": 1085,
+      "sha256": "50332f0db09b8bcc719235ec4985c27377f2cc2f42abb7b5dcf951866c5a888a"
+    }
+  ]
+}

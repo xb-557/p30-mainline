@@ -1,0 +1,25 @@
+name: denial_proxy
+description: 'Android-style system proxy configuration for Denial: off, manual host/port/bypass, or PAC URL.'
+publish_to: none
+version: 0.0.0
+environment:
+  sdk: ^3.14.0
+  flutter: 3.50.3
+dependencies:
+  material_ui: ^1.4.0
+  denial_sdk: '0.0.0'
+  denial_flutter_sdk: '0.0.0'
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.3.2
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+denial_plugin:
+  schema: 1
+  name: Network proxy
+  provides:
+    - contract: package:denial_flutter_sdk/dashboard.dart#ShellQuickTile
+    - contract: package:denial_flutter_sdk/dashboard.dart#ShellDashboardCard
+    - contract: package:denial_flutter_sdk/plugin_settings.dart#ShellSettingsPage
+    - contract: package:denial_flutter_sdk/status_bar.dart#ShellStatusMark

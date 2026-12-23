@@ -1,0 +1,13 @@
+{
+  "policies": {
+    "Preferences": {
+      "media.ffmpeg.vaapi.enabled": { "Value": true, "Status": "default" },
+      "media.hardware-video-decoding.enabled": { "Value": true, "Status": "default" },
+      "media.hardware-video-decoding.force-enabled": { "Value": true, "Status": "default" },
+      "media.rdd-ffmpeg.enabled": { "Value": true, "Status": "default" },
+      "gfx.webrender.all": { "Value": true, "Status": "default" },
+      "media.autoplay.default": { "Value": 0, "Status": "default" },
+      "security.sandbox.rdd.level": { "Value": 0, "Status": "default" }
+    }
+  }
+}

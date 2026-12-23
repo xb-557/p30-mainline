@@ -1,0 +1,31 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+#
+# Teclast P30 (P5Y6 / UMS9230) Firefox ESR launcher wrapper.
+#
+# Firefox's RDD (Remote Data Decoder) process runs inside a seccomp file broker
+# that only whitelists /dev/dri.  The UNISOC VSP VA-API driver additionally
+# needs /dev/dma_heap/system-uncached (surface allocation) and /dev/sprd_vsp
+# (decode), which the broker denies:
+#
+#   libva-sprd-vsp: DMA-BUF alloc (368640 bytes) failed: Permission denied
+#
+# Firefox then silently falls back to software decoding.  Disabling the RDD
+# sandbox restores hardware decode for H.264, HEVC, VP8 and VP9 at 720p/1080p
+# (verified on device, zero LIBVA_DRIVER_NAME needed).  This mirrors the
+# documented requirement for out-of-tree VA-API drivers such as
+# nvidia-vaapi-driver.
+#
+# Also pin the GPU to Panfrost OpenGL ES: Debian ships mesa's llvmpipe Vulkan
+# ICD and Firefox/WebRender may otherwise pick a software Vulkan device.
+
+: "${MOZ_DISABLE_RDD_SANDBOX:=1}"
+export MOZ_DISABLE_RDD_SANDBOX
+
+# Prefer the real GL driver over software Vulkan for compositing.
+if [ -z "${MOZ_WEBRENDER:-}" ]; then
+    MOZ_WEBRENDER=1
+    export MOZ_WEBRENDER
+fi
+
+exec /usr/lib/firefox-esr/firefox-esr "$@"

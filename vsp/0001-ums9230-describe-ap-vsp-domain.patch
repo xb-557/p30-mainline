@@ -1,0 +1,138 @@
+diff --git a/drivers/pmdomain/sprd/pm-domains.h b/drivers/pmdomain/sprd/pm-domains.h
+--- a/drivers/pmdomain/sprd/pm-domains.h
++++ b/drivers/pmdomain/sprd/pm-domains.h
+@@ -14,6 +14,8 @@
+ 	const char *name;
+ 	u16 caps;
+ 	u32 pd_cfg_offs;
++	u32 status_offs;
++	u32 status_mask;
+ 	u32 force_deep_sleep_offs;
+ 	u32 force_deep_sleep_mask;
+ };
+diff --git a/drivers/pmdomain/sprd/ums9230-pm-domains.h b/drivers/pmdomain/sprd/ums9230-pm-domains.h
+--- a/drivers/pmdomain/sprd/ums9230-pm-domains.h
++++ b/drivers/pmdomain/sprd/ums9230-pm-domains.h
+@@ -16,6 +16,13 @@
+ 		.name = "mm",
+ 		.caps = SPRD_PD_SHUTDOWN,
+ 		.pd_cfg_offs = 0x02e8,
++	},
++	[UMS9230_POWER_DOMAIN_AP_VSP] = {
++		.name = "ap_vsp",
++		.caps = SPRD_PD_SHUTDOWN,
++		.pd_cfg_offs = 0x0314,
++		.status_offs = 0x0514,
++		.status_mask = GENMASK(20, 16),
+ 	},
+ 	[UMS9230_POWER_DOMAIN_PUBCP] = {
+ 		.name = "pubcp",
+diff --git a/drivers/pmdomain/sprd/pm-domains.c b/drivers/pmdomain/sprd/pm-domains.c
+--- a/drivers/pmdomain/sprd/pm-domains.c
++++ b/drivers/pmdomain/sprd/pm-domains.c
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include <linux/clk.h>
++#include <linux/delay.h>
+ #include <linux/init.h>
+ #include <linux/mfd/syscon.h>
+ #include <linux/of.h>
+@@ -35,6 +36,49 @@
+ 
+ #define to_sprd_pmu_domain(gpd) container_of(gpd, struct sprd_pmu_domain, genpd)
+ 
++/* UMS9230 VSP: firmware uses separate AUTO and FORCE shutdown bits. */
++static int sprd_pmu_power_on_checked(struct sprd_pmu_domain *pd)
++{
++	const struct sprd_pmu_domain_data *data = pd->data;
++	struct regmap *base = pd->pmu->base;
++	unsigned int saved, state;
++	int i, j, ret, restore;
++
++	ret = regmap_read(base, data->pd_cfg_offs, &saved);
++	if (ret)
++		return ret;
++
++	ret = regmap_clear_bits(base, data->pd_cfg_offs, BIT(24));
++	if (ret)
++		return ret;
++	ret = regmap_clear_bits(base, data->pd_cfg_offs, BIT(25));
++	if (ret)
++		goto rollback;
++
++	/* Require three zero samples in one round. Bound unstable reads too. */
++	for (i = 0; i < 100; i++) {
++		usleep_range(300, 350);
++		for (j = 0; j < 3; j++) {
++			ret = regmap_read(base, data->status_offs, &state);
++			if (ret)
++				goto rollback;
++			if (state & data->status_mask)
++				break;
++		}
++		if (j == 3)
++			return 0;
++	}
++	ret = -ETIMEDOUT;
++
++rollback:
++	restore = regmap_update_bits(base, data->pd_cfg_offs,
++				     SPRD_PMU_FORCE_SHUTDOWN_MASK, saved);
++	if (restore)
++		dev_err(pd->pmu->dev, "%s: shutdown restore failed: %d\n",
++			data->name, restore);
++	return ret;
++}
++
+ static int sprd_pmu_power_on(struct generic_pm_domain *genpd)
+ {
+ 	struct sprd_pmu_domain *pd = to_sprd_pmu_domain(genpd);
+@@ -45,6 +89,13 @@
+ 	if (ret)
+ 		return ret;
+ 
++	if (pd->data->status_mask) {
++		ret = sprd_pmu_power_on_checked(pd);
++		if (ret)
++			clk_bulk_disable_unprepare(pd->num_clks, pd->clks);
++		return ret;
++	}
++
+ 	if (SPRD_PD_CAPS(pd, SPRD_PD_SHUTDOWN))
+ 		regmap_write(pmu->base, pd->data->pd_cfg_offs + 0x2000,
+ 			     SPRD_PMU_FORCE_SHUTDOWN_MASK);
+@@ -62,6 +113,14 @@
+ {
+ 	struct sprd_pmu_domain *pd = to_sprd_pmu_domain(genpd);
+ 	struct sprd_pmu *pmu = pd->pmu;
++	int ret;
++
++	if (pd->data->status_mask) {
++		ret = regmap_set_bits(pmu->base, pd->data->pd_cfg_offs, BIT(25));
++		if (!ret)
++			clk_bulk_disable_unprepare(pd->num_clks, pd->clks);
++		return ret;
++	}
+ 
+ 	if (pd->data->force_deep_sleep_offs)
+ 		regmap_write(pmu->base, pd->data->force_deep_sleep_offs + 0x1000,
+@@ -147,12 +206,16 @@
+ 	pd->genpd.power_on = sprd_pmu_power_on;
+ 
+ 	/*
+-	 * Initially turn on all domains to make the domains usable
++	 * Initially turn on legacy domains to make the domains usable
+ 	 * with !CONFIG_PM and to get the hardware in sync with the
+ 	 * software.  The unused domains will be switched off during
+ 	 * late_init time.
+ 	 */
+-	ret = sprd_pmu_power_on(&pd->genpd);
++	/* VSP starts logically off. Only a runtime PM consumer can request it. */
++	if (!domain_data->status_mask)
++		ret = sprd_pmu_power_on(&pd->genpd);
++	else
++		ret = 0;
+ 	if (ret < 0) {
+ 		dev_err(pmu->dev, "%pOF: failed to power on domain: %d\n",
+ 			node, ret);

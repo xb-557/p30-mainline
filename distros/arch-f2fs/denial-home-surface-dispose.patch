@@ -1,0 +1,19 @@
+--- a/plugins/denial_desktop/lib/src/launcher/home_surface.dart
++++ b/plugins/denial_desktop/lib/src/launcher/home_surface.dart
+@@ -135,13 +135,13 @@
+   /// Opening or closing faster than this decides on release.
+   static const double _drawerFlick = 600;
+ 
+-  late final HomeWidgetRegionsNotifier _widgetRegionsNotifier = ref.read(
+-    homeWidgetRegionsProvider.notifier,
+-  );
++  late final HomeWidgetRegionsNotifier _widgetRegionsNotifier;
+ 
+   @override
+   void initState() {
+     super.initState();
++    // Resolve while mounted, even when the home screen has no widgets.
++    _widgetRegionsNotifier = ref.read(homeWidgetRegionsProvider.notifier);
+     _locator.attach(_iconFor);
+     drag.drag.addListener(_scheduleWidgetSync);
+     resize.target.addListener(_scheduleWidgetSync);

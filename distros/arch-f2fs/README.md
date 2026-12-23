@@ -1,0 +1,89 @@
+# Teclast P30 (P5Y6 / UMS9230) — Arch Linux ARM + F2FS + Denial 配方
+
+本目录记录在台电 P30 B 槽（`/dev/mmcblk0p76`，GPT 分区名 `linux`）上构建与部署 **Arch Linux ARM (aarch64) + F2FS + Denial 桌面** 的标准包与声明式配置清单（零私有密钥、零硬编码设备 MAC）。
+
+## 一、前置条件（内核配置 + 设备层）
+
+1. **内核内建 F2FS**：`p30.config` 已内建 `CONFIG_F2FS_FS=y`（`XATTR`、`POSIX_ACL`、`SECURITY`、`COMPRESSION`、`LZ4`、`ZSTD`），无需 initrd 模块即可挂载。
+2. **多文件系统内置 initramfs**：`initramfs/init` 锁定 `PARTNAME=linux`（`start=98320384`，`size=145952768`），按超级块魔数自动识别 `f2fs`/`ext4`/`btrfs`，F2FS 以 `ro,norecovery` 检视后再 `rw,lazytime,compress_algorithm=zstd,compress_chksum,atgc,gc_merge` 挂载。
+3. **板级标准包**（由 `scripts/pack_device.py --format arch` 和 `scripts/pack_vaapi.py` 生成 `PKGBUILD`）：
+   - `p30-device-support`（systemd 服务、音频 UCM2/WirePlumber、NM 固定 MAC + `pmf=1`、休眠 hook、关机刷盘 hook、旁路充电 `p30-battery-care`、ZSTD ZRAM `p30-zram`）
+   - `libva-sprd-vsp`（MIT，VSP IP20 VA-API 驱动，见独立仓库 `libva-sprd-vsp`）
+   - `p30-vsp-vendor`（非自由，原厂 4 路 OMX 解码运行库，仅本地构建，不随仓库分发）
+
+## 二、F2FS 格式化与挂载参数
+
+```bash
+mkfs.f2fs -f -l p30-arch \
+  -O extra_attr,inode_checksum,sb_checksum,compression \
+  /dev/mmcblk0p76
+```
+
+`/etc/fstab`：
+
+```fstab
+LABEL=p30-arch  /     f2fs   rw,lazytime,compress_algorithm=zstd,compress_chksum,atgc,gc_merge  0 0
+tmpfs           /tmp  tmpfs  defaults,nosuid,nodev                                               0 0
+```
+
+## 三、软件源与包清单（已在 Arch ARM chroot + QEMU 实测通过）
+
+1. **签名源**：`/etc/pacman.conf` 添加官方 `[denial]` 源（GPG 指纹 `AE4108FA5E91E26BE0EE331E0F5B3AD16E023091`）：
+   ```ini
+   [denial]
+   SigLevel = Required TrustedOnly
+   Server = https://packages.denialwm.org/arch/$arch
+   ```
+   保留 `DownloadUser = alpm`，不要设置 `DisableSandboxFilesystem` 或 `DisableSandboxSyscalls`（启用 `CONFIG_SECURITY_LANDLOCK=y` 和 `CONFIG_PSI=y` 后 pacman 沙箱可用）。
+2. **基础与桌面包**：
+   - 删去无用的 `linux-aarch64` 与 PC 端 `linux-firmware-*`（节省约 1.35 GiB）
+   - 核心包：`diffutils f2fs-tools sudo openssh python iw wireless-regdb dnsmasq nftables i2c-tools usbutils nano networkmanager wpa_supplicant bluez bluez-utils pipewire pipewire-alsa pipewire-pulse wireplumber alsa-utils alsa-ucm-conf mesa vulkan-panfrost libva libva-utils upower iio-sensor-proxy greetd fcitx5 fcitx5-chinese-addons noto-fonts denial`
+
+## 四、Denial 与会话配置
+
+- `/etc/denial/session.conf` 追加：
+  ```sh
+  export PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+  DENIAL_SHELL_PROFILE=desktop
+  DENIAL_DISPLAY_WAIT=15
+  ```
+- `/etc/greetd/config.toml`：VT 1 以普通用户自动启动 `/usr/bin/denial-session`（由 `systemd-logind` 管理，不启用与内核策略冲突的 `seatd`）。
+- 启用服务：`NetworkManager`、`bluetooth`、`sshd`、`greetd`、`iio-sensor-proxy`、`upower` + 设备包默认单元（Denial 下跳过 `p30-screen.service`），禁用 `systemd-networkd`。
+
+### P30 前后摄像头
+
+在 Arch Linux ARM 上用普通用户进入 `p30-libcamera/`，执行 `makepkg -s`。
+用 pacman 安装生成的 `p30-libcamera` 包、`snapshot` 和 `libcamera-tools`。
+在图形会话内执行以下命令（重启 WirePlumber 会短暂中断音视频）：
+
+```sh
+systemctl --user daemon-reload
+systemctl --user restart wireplumber
+wpctl status
+LD_LIBRARY_PATH=/usr/lib/p30-camera/lib cam -l
+```
+
+WirePlumber 使用独立的 libcamera simple 管线，保留 UVC 支持。
+系统默认的 `cam -l` 仍使用原版库。Snapshot 经 PipeWire 访问摄像头。
+OV5675 和 OV02A10 共享采集路径，验收时逐个打开。
+卸载 `p30-libcamera` 后重新加载用户单元并重启 WirePlumber 即可回退。
+
+## 五、本机私有资产与固件注入（仅在部署到具体设备时执行，切勿入库）
+
+制作可分发镜像时请排除 pacman 密钥环（`/etc/pacman.d/gnupg` 中的私钥），在目标机重新初始化密钥环与仓库信任。每台设备独有、不能进入通用包的资产包括：
+
+- `/etc/p30/wifimac.txt`、`/etc/p30/btmac.txt`（`0600`，出厂 Wi-Fi / 蓝牙 MAC）
+- `/etc/NetworkManager/system-connections/`、`/home/<user>/.ssh/authorized_keys`、`/etc/ssh/ssh_host_*`
+- `/opt/p30-net/host.key`（root:root `0600`，USB ACM 配对命令使用）
+- 板载外设固件（触摸 `silead/p5y6.fw`、蓝牙 `sprd/bt_config_*.bin`、`regulatory.db*` 等，按设备实际路径放置）
+
+这些文件只从你自己的原厂分区/设备备份准备，不要提交到 Git 仓库或公开镜像。
+
+## 六、P30 的 Denial 移动配置
+
+对照 [Phonewave 7dd3d55](https://github.com/denialwm/phonewave/tree/7dd3d55e6484d76d381440a93c9bdc370cdacb9b/image) 的 `packages/base` 和 `rootfs/usr/lib/systemd/logind.conf.d/70-phone-power-key.conf`。
+
+1. 补齐 `archlinux-appstream-data kitty htop less`，确认 `image/packages/base` 清单无缺项。
+2. 从独立的 pacman 配置同步 `[denial-phone]`（`Server = https://packages.denialwm.org/phone/$arch`，`SigLevel = Required TrustedOnly`，`DownloadUser = alpm`）。使用独立数据库、缓存及 `pacman -Swdd` 仅下载 `denial-app-packages denial-app-sensors battery-stats hapticd`，保留签名，用系统 `pacman -U` 做依赖检查并安装。更新时同样操作，不要把该源置于 Arch 前自动替换 Mesa、BlueZ 和 NetworkManager。
+3. 在 `p30-denial-profile/` 构建 `makepkg -d`（跨架构打包，纯配置），在目标机通过 pacman 安装并启用 `battery-statsd.service hapticd.service`。已有会话先停止 `p30-screen.service`，安装后执行 `systemctl daemon-reload` 与 `systemctl kill --kill-whom=main -s HUP systemd-logind`。新装直接重启生效。
+4. 保留 greetd 启动的 mobile 会话。确认 `systemd-inhibit --list` 中 Denial 持有 handle-power-key，旧服务因条件不满足跳过。短按由 Denial 控制锁屏和 DRM DPMS，长按请求电源菜单。移除配置包会撤销 drop-in，切换到非 Denial 桌面时再恢复旧服务。未启用 Phonewave 的自动休眠策略。

@@ -1,0 +1,11 @@
+--- a/plugins/denial_desktop/lib/src/desktop/desktop_window_frame.dart
++++ b/plugins/denial_desktop/lib/src/desktop/desktop_window_frame.dart
+@@ -554,7 +554,7 @@
+             key: ValueKey<String>('desktop-window-content-${window.objectId}'),
+             registry: windowRevealRegistry,
+             objectId: window.objectId,
+-            enabled: window.shouldAnimateEntrance,
++            enabled: false,
+             suppressInitialAnimation: desktopWindowSuppressesInitialReveal(
+               overview: overview || overviewDeparting,
+               switching: switching,
