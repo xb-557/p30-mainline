@@ -173,7 +173,7 @@ def build_deb(meta: dict, items: list[tuple[str, bytes, int, bool]], out_dir: Pa
         f"Priority: optional\n"
         f"Architecture: {arch}\n"
         f"Installed-Size: {installed_kb}\n"
-        f"Maintainer: {meta.get('maintainer', 'DeepSeek <noreply@deepseek.com>')}\n"
+        f"Maintainer: {meta.get('maintainer', 'Codex <codex@localhost>')}\n"
         f"Description: {meta['summary']}\n"
         f" {meta.get('description', meta['summary'])}\n"
     ).encode("utf-8")
@@ -229,7 +229,7 @@ def build_arch(meta: dict, items: list[tuple[str, bytes, int, bool]], tar_path: 
     install_script = f"{name}.install"
     has_install = bool(units or post_setup)
 
-    pkgbuild = f"""# Maintainer: {meta.get('maintainer', 'DeepSeek <noreply@deepseek.com>')}
+    pkgbuild = f"""# Maintainer: {meta.get('maintainer', 'Codex <codex@localhost>')}
 pkgname={name}
 pkgver={ver}
 pkgrel={rel_num}

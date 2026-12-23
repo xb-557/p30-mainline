@@ -127,7 +127,7 @@ def driver_meta() -> dict:
             "Wayland presentation. Requires the non-free p30-vsp-vendor "
             "runtime in /usr/lib/p30/vsp."),
         "license": "MIT",
-        "maintainer": "DeepSeek <noreply@deepseek.com>",
+        "maintainer": "Codex <codex@localhost>",
         "url": "https://github.com/teclast-p30-mainline",
         "arch": {"deb": "arm64", "arch": "aarch64", "rpm": "aarch64"},
         "enable_units": [],
@@ -148,7 +148,7 @@ def vendor_meta() -> dict:
             "adapted to the 0xc000 VSP aperture this device exposes. "
             "Proprietary; not redistributable."),
         "license": "LicenseRef-Proprietary",
-        "maintainer": "DeepSeek <noreply@deepseek.com>",
+        "maintainer": "Codex <codex@localhost>",
         "url": "https://github.com/teclast-p30-mainline",
         "arch": {"deb": "arm64", "arch": "aarch64", "rpm": "aarch64"},
         "enable_units": [],
@@ -243,7 +243,7 @@ def _build_deb_with_links(meta: dict, items: list, links: list, out_dir: Path) -
         f"Priority: optional\n"
         f"Architecture: {arch}\n"
         f"Installed-Size: {installed_kb}\n"
-        f"Maintainer: {meta.get('maintainer', 'DeepSeek <noreply@deepseek.com>')}\n"
+        f"Maintainer: {meta.get('maintainer', 'Codex <codex@localhost>')}\n"
         f"Description: {meta['summary']}\n"
         f" {meta.get('description', meta['summary'])}\n"
     ).encode("utf-8")
