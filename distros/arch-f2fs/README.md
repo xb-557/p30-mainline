@@ -102,7 +102,13 @@ OV5675 和 OV02A10 共享采集路径，验收时逐个打开。
 Launch **P30 Fast Camera** (P30 流畅相机) or run `p30-camera --front`. The
 960×540 preview samples the newest PipeWire frame on each GTK frame clock tick.
 The counter measures newly drawn frames. Photos use the preview resolution and
-are saved as JPEG in Pictures, falling back to HOME. Use Snapshot for recording.
+are saved as JPEG in Pictures, falling back to HOME. Version 1-2 records silent 960×540 H.264 MP4 files in Videos (HOME fallback).
+It uses FFmpeg h264_vaapi and requires libva-sprd-vsp 0.1.0-2 or later plus
+the prepared AVC encoder described below. Stop recording before switching
+cameras. Closing the window also finalizes the video. Brightness and warmth
+apply to preview, JPEG and MP4 after libcamera's automatic gain and white
+balance. Reset restores the original pixels. These adjustments do not change
+the sensor exposure time. Use Snapshot for alternative capture modes.
 Close one camera client before starting another.
 
 `p30-vsp-encode` needs p30-vsp-vendor, access to the system DMA heap and
