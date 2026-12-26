@@ -87,3 +87,12 @@ OV5675 和 OV02A10 共享采集路径，验收时逐个打开。
 2. 从独立的 pacman 配置同步 `[denial-phone]`（`Server = https://packages.denialwm.org/phone/$arch`，`SigLevel = Required TrustedOnly`，`DownloadUser = alpm`）。使用独立数据库、缓存及 `pacman -Swdd` 仅下载 `denial-app-packages denial-app-sensors battery-stats hapticd`，保留签名，用系统 `pacman -U` 做依赖检查并安装。更新时同样操作，不要把该源置于 Arch 前自动替换 Mesa、BlueZ 和 NetworkManager。
 3. 在 `p30-denial-profile/` 构建 `makepkg -d`（跨架构打包，纯配置），在目标机通过 pacman 安装并启用 `battery-statsd.service hapticd.service`。已有会话先停止 `p30-screen.service`，安装后执行 `systemctl daemon-reload` 与 `systemctl kill --kill-whom=main -s HUP systemd-logind`。新装直接重启生效。
 4. 保留 greetd 启动的 mobile 会话。确认 `systemd-inhibit --list` 中 Denial 持有 handle-power-key，旧服务因条件不满足跳过。短按由 Denial 控制锁屏和 DRM DPMS，长按请求电源菜单。移除配置包会撤销 drop-in，切换到非 Denial 桌面时再恢复旧服务。未启用 Phonewave 的自动休眠策略。
+
+## P30 相机、控制中心和浏览器（2026-12-26）
+
+在对应配方目录以普通用户执行 `makepkg -si`。系统需先安装 p30-device-support。建议按以下顺序安装。
+
+1. `p30-libcamera` 0.7.2-4 和 `p30-snapshot` 1-2。前摄单独补偿 180°。关闭音视频程序后执行 `systemctl --user daemon-reload && systemctl --user restart wireplumber`，重新登录以刷新桌面和 D-Bus 入口。使用桌面相机图标启动。直接运行 snapshot 不会套用应用专用渲染设置。
+2. `p30-boot-android` 提供“重启到安卓”。先用 `sudo p30-boot-android --dry-run` 检查。仅适用于 P5Y6 原厂分区布局。确认重启会备份并更新 misc 的 32 字节启动记录，保存工作后再操作。已验证副本读写，实机只做了预演。
+3. `p30-control-center` 提供电量区间、旁路、亮度、CPU 调频及相机设置。管理操作使用当前设备已有的 sudo 权限，未添加授权规则。流畅模式通过 WirePlumber 限制相机输出至 960×540，影响拍照和视频通话。全分辨率模式取消限制。切换会重启 WirePlumber。
+4. 可选 `p30-chrome`。使用官方 ARM64 包，另需安装 libva-sprd-vsp 和本机私有解码运行库。独立安装 Chrome，保留 Chromium。下载地址随版本滚动，校验不符时需核对上游版本及摘要再更新配方。软件包需自行更新。测试中 Chrome 的 H.264、VP9 和 HEVC 使用硬解，VP8 使用软解。WebCodecs 硬件编码尚不可用。

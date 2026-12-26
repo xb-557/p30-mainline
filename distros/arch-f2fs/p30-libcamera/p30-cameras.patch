@@ -225,7 +225,7 @@ index e26f438..f41b3ab 100644
  } /* namespace */
  
  CameraConfiguration::Status SimpleCameraConfiguration::validate()
-@@ -1143,6 +1286,44 @@ CameraConfiguration::Status SimpleCameraConfiguration::validate()
+@@ -1143,6 +1286,47 @@ CameraConfiguration::Status SimpleCameraConfiguration::validate()
  
  	Orientation requestedOrientation = orientation;
  	combinedTransform_ = sensor->computeTransform(&orientation);
@@ -246,12 +246,15 @@ index e26f438..f41b3ab 100644
 +		int sensorRot = sensor->properties()
 +					.get(properties::Rotation)
 +					.value_or(0);
++		/* P5Y6 front module is mounted opposite the reported angle. */
++		if (sensor->model() == "ov02a10")
++			sensorRot = (sensorRot + 180) % 360;
 +		int effectiveRot = (sensorRot - displayDeg + 360) % 360;
 +		if (effectiveRot == 0) {
 +			combinedTransform_ = Transform::Identity;
 +			orientation = Orientation::Rotate0;
 +		} else if (effectiveRot == 180) {
-+			Orientation flipTarget = orientationFromRotation((sensorRot + 180) % 360);
++			Orientation flipTarget = orientationFromRotation((sensor->properties().get(properties::Rotation).value_or(0) + 180) % 360);
 +			Orientation check = flipTarget;
 +			Transform t = sensor->computeTransform(&check);
 +			if (check == flipTarget) {

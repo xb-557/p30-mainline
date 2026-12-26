@@ -4,7 +4,7 @@ Board support for running mainline Linux on the **Teclast P30 (P5Y6 / Unisoc UMS
 
 This repository complements three sibling repositories:
 
-- `p30-linux-full` (repo `linux`) — complete kernel source tree, directly buildable.
+- `p30-linux-full` — complete kernel source tree, directly buildable.
 - `p30-linux-build` — kernel patch series, DTS, config and initramfs for the P30.
 - `p30-libva-sprd-vsp` — standalone MIT VA-API driver for the VSP IP20 video decoder.
 
@@ -19,13 +19,15 @@ vsp/          VSP IP20 driver references and decoder verification tools
 docs/         Public status and flashing guide
 ```
 
-`kernel/` mirrors the deliverable files of the `p30-linux-build` repository so the packaging/build helpers work in one checkout. `p30-linux-full` (repo `linux`) holds the complete kernel source; `p30-linux-build` remains the place for the patch series and review.
+`kernel/` mirrors the deliverable files of the `p30-linux-build` repository so the packaging/build helpers work in one checkout. `p30-linux-full` holds the complete kernel source; `p30-linux-build` remains the place for the patch series and review.
+
+See the [Arch recipes](distros/arch-f2fs/README.md) for the control center, camera profiles, Android boot selector and browser playback.
 
 ## Quick start
 
 ### 1. Kernel
 
-Apply the patch series from the sibling `p30-linux-build` repository to the baseline (`ums9230-mainline` Linux 7.1.0-rc1), or build directly from the sibling `p30-linux-full` (repo `linux`) tree, or build on a Linux machine using `scripts/build_kernel.py` (requires a configured kernel Git checkout, cross toolchain and your own stock `boot_b` template; see the script header).
+Apply the patch series from the sibling `p30-linux-build` repository to the baseline (`ums9230-mainline` Linux 7.1.0-rc1), or build directly from the sibling `p30-linux-full` tree, or build on a Linux machine using `scripts/build_kernel.py` (requires a configured kernel Git checkout, cross toolchain and your own stock `boot_b` template; see the script header).
 
 Outputs: ARM64 `Image`, `ums9230-teclast-p30.dtb`, `p30.config` and an optional `boot.img`.
 
