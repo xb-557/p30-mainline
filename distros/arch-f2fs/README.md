@@ -96,3 +96,68 @@ OV5675 和 OV02A10 共享采集路径，验收时逐个打开。
 2. `p30-boot-android` 提供“重启到安卓”。先用 `sudo p30-boot-android --dry-run` 检查。仅适用于 P5Y6 原厂分区布局。确认重启会备份并更新 misc 的 32 字节启动记录，保存工作后再操作。已验证副本读写，实机只做了预演。
 3. `p30-control-center` 提供电量区间、旁路、亮度、CPU 调频及相机设置。管理操作使用当前设备已有的 sudo 权限，未添加授权规则。流畅模式通过 WirePlumber 限制相机输出至 960×540，影响拍照和视频通话。全分辨率模式取消限制。切换会重启 WirePlumber。
 4. 可选 `p30-chrome`。使用官方 ARM64 包，另需安装 libva-sprd-vsp 和本机私有解码运行库。独立安装 Chrome，保留 Chromium。下载地址随版本滚动，校验不符时需核对上游版本及摘要再更新配方。软件包需自行更新。测试中 Chrome 的 H.264、VP9 和 HEVC 使用硬解，VP8 使用软解。WebCodecs 硬件编码尚不可用。
+
+## P30 camera and hardware encoding
+
+Launch **P30 Fast Camera** (P30 流畅相机) or run `p30-camera --front`. The
+960×540 preview samples the newest PipeWire frame on each GTK frame clock tick.
+The counter measures newly drawn frames. Photos use the preview resolution and
+are saved as JPEG in Pictures, falling back to HOME. Use Snapshot for recording.
+Close one camera client before starting another.
+
+`p30-vsp-encode` needs p30-vsp-vendor, access to the system DMA heap and
+/dev/sprd_vsp, and the separately prepared P5Y6 AVC encoder. From p30-mainline,
+use your own copy of the stock vendor library on a machine with llvm-readelf.
+
+```sh
+python3 vsp/prepare_decoder.py prepared /path/to/libomx_avcenc_hw_sprd.so
+# On the tablet after copying the prepared file
+sudo install -m644 prepared/libomx_avcenc_hw_sprd.so /usr/lib/p30/vsp/
+ffmpeg -v error -f lavfi -i testsrc2=size=1280x720:rate=30 -frames:v 60 -pix_fmt nv12 -f rawvideo - | p30-vsp-encode 1280x720 sample.h264
+ffprobe -v error -count_frames -show_entries stream=width,height,nb_read_frames sample.h264
+```
+
+Supported raw NV12 sizes are 640x480, 960x544 and 1280x720 at 30 fps.
+The output path must be new. The elementary stream contains no audio.
+The command uses the VSP directly. Browser support requires a separate VA-API path.
+No proprietary codecs are included.
+
+## P30 H.264 hardware encoding
+
+Use your own P5Y6 vendor encoder. Prepare it with the updated
+`vsp/prepare_decoder.py` from p30-mainline, then install the converted
+`libomx_avcenc_hw_sprd.so` next to `libp30.so` in `/usr/lib/p30/vsp`.
+The encoder is optional and is not included in the public packages.
+The tested input is linear NV12, constrained baseline, CBR, up to 1280×720.
+Use raw Annex B output. The encoder generates its own headers. The FFmpeg
+packed-header warning is expected.
+
+```sh
+ffmpeg -vaapi_device /dev/dri/renderD128 -f lavfi -i testsrc2=s=640x360:r=30 \
+  -vf format=nv12,hwupload -frames:v 45 -c:v h264_vaapi \
+  -profile:v constrained_baseline -b:v 800k -bf 0 sample.h264
+ffprobe -v error -count_frames -show_entries stream=width,height,nb_read_frames sample.h264
+```
+
+For Chrome 159 ARM64 install p30-chrome-vsp from p30-packages after updating
+libva-sprd-vsp. Exit all Chrome processes and reopen from the desktop. The
+desktop override selects the P30 GBM backend and AcceleratedVideoEncoder
+only for Chrome. Removing p30-chrome-vsp restores the stock desktop entry.
+For direct testing from the driver repository use
+
+```sh
+GBM_BACKEND=p30 GBM_BACKENDS_PATH=/usr/lib/p30/gbm python tests/p30_browser_vaapi_test.py --only chrome
+```
+
+Use WebCodecs with `codec: 'avc1.42001f'`, `bitrateMode: 'constant'` and
+`hardwareAcceleration: 'prefer-hardware'`. At 640×360 and 800 kbit/s the
+test checks 12 decoded black/white frames and counts VSP interrupts.
+Default variable bitrate, H.264 Main, VP8 and VP9 encoding are unsupported.
+Arch Linux ARM Chromium 159.0.8154.112 returned unsupported for the same
+CBR test with zero VSP interrupts. The working result applies to Google Chrome
+159.0.8154.112. WebRTC negotiation and individual sites remain untested.
+
+On existing P30 installations with /usr/lib/dri aliases pointing into
+/usr/lib/aarch64-linux-gnu/dri, build the driver package from packaging/arch
+with `P30_DRIVER_DIR=/usr/lib/aarch64-linux-gnu/dri makepkg`. On a stock Arch
+layout, use the default directory. Keep your previous package for rollback.

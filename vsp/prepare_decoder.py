@@ -1,6 +1,6 @@
 """Prepare copies of the P5Y6 vendor codecs for glibc 2.36+ and libp30.so.
 
-Run with Python 3 and llvm-readelf in PATH. Only the four inspected Android
+Run with Python 3 and llvm-readelf in PATH. Only the five inspected Android
 builds are supported. Keep the sources untouched and out of version control.
 """
 import argparse
@@ -12,6 +12,7 @@ import subprocess
 
 
 BUILDS = {
+    "1ee579bbf894631a45144fc71896027861630a8b470a05277a52d46ca3680895": 84,
     "1879acb6be8f31a084fe5da4445080cc3a9ac04570490fbdf833ea5b29da3268": 13,
     "e51c3cde613ac58819a06963cac9b83f5d64cc8f3c71f7672d751765f423b28f": 8,
     "3ace231f4ff6862dd31fda172bc87e4d4c3ca9974d5906bdb4a224b06501638e": 30,
@@ -32,10 +33,12 @@ def convert(path):
     count = BUILDS.get(hashlib.sha256(data).hexdigest())
     if not count:
         raise ValueError(f"unrecognized vendor build: {path}")
-    if count == 13:  # AVC, pinned by the SHA256 above
+    if count in (13, 84):  # AVC decoder and encoder respectively
         # VSP_OPEN_Dev and its munmap helper use the vendor's generic
         # 0x14000 register window. UMS9230 exposes only 0xc000 bytes.
-        for offset, high in [(0x15280, 0x1528c), (0x169d0, 0x169d4)]:
+        sites = ([(0x15280, 0x1528c), (0x169d0, 0x169d4)] if count == 13 else
+                 [(0x12350, 0x1235c), (0x13968, 0x1396c)])
+        for offset, high in sites:
             if (struct.unpack_from("<I", data, offset)[0] != 0x52880001 or
                     struct.unpack_from("<I", data, high)[0] != 0x72a00021):
                 raise ValueError("unexpected VSP mmap length instructions")
