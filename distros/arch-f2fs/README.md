@@ -162,6 +162,29 @@ On existing P30 installations with /usr/lib/dri aliases pointing into
 with `P30_DRIVER_DIR=/usr/lib/aarch64-linux-gnu/dri makepkg`. On a stock Arch
 layout, use the default directory. Keep your previous package for rollback.
 
+## P30 scheduling and proxy settings
+
+p30-denial-profile 1-4 uses the kernel scheduler by default. Aleph2 was
+detached by the watchdog 12 times on this P30. After upgrading, run
+`sudo systemctl daemon-reload` and stop aleph2.service if it is active.
+For an explicit retest, create /etc/p30/enable-aleph2 and start aleph2.service.
+Remove that marker and stop the service to restore the default.
+
+Add the following line once to the root-owned /etc/denial/session.conf:
+
+```sh
+if [ -r /usr/lib/p30/denial-desktop.conf ]; then . /usr/lib/p30/denial-desktop.conf; fi
+```
+
+Sign out and sign back in. Denial stays first in XDG_CURRENT_DESKTOP.
+GIO and libproxy can now read the GNOME proxy settings managed by v2rayN.
+This does not set shell proxy variables or route all network traffic.
+Remove the line and sign in again to undo the session change.
+
+p30-control-center 1-2 displays the scheduler and proxy mode. The proxy
+label reports the configured mode, not network reachability. Install
+p30-camera to enable the fast camera shortcut.
+
 ## Denial browser proxy settings
 
 On Denial, Chromium 159 can connect directly even when v2rayN has set
