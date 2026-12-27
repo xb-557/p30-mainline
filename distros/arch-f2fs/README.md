@@ -102,7 +102,9 @@ OV5675 和 OV02A10 共享采集路径，验收时逐个打开。
 Launch **P30 Fast Camera** (P30 流畅相机) or run `p30-camera --front`. The
 960×540 preview samples the newest PipeWire frame on each GTK frame clock tick.
 The counter measures newly drawn frames. Photos use the preview resolution and
-are saved as JPEG in Pictures, falling back to HOME. Version 1-3 records 960×540 H.264 MP4 files in Videos (HOME fallback).
+are saved as JPEG in Pictures, falling back to HOME. Version 1-4 records 960×540 H.264 MP4 files in Videos (HOME fallback).
+Enable 保高光 to lift shadows without hard clipping when increasing brightness.
+This optional tone curve affects preview, JPEG and video. Reset turns it off.
 Microphone capture is off by default. Enable 收音 before recording to add
 48 kHz mono AAC from the default PipeWire Pulse input. Install pipewire-pulse
 for this option. Stop recording before changing the audio setting.
@@ -137,7 +139,11 @@ Use your own P5Y6 vendor encoder. Prepare it with the updated
 `vsp/prepare_decoder.py` from p30-mainline, then install the converted
 `libomx_avcenc_hw_sprd.so` next to `libp30.so` in `/usr/lib/p30/vsp`.
 The encoder is optional and is not included in the public packages.
-The tested input is linear NV12, constrained baseline, CBR, up to 1280×720.
+Driver 0.1.0-3 accepts linear NV12 up to 1280×720 with CBR or VBR.
+Constrained Baseline and Main use the same progressive I/P CAVLC subset.
+The driver adapts the vendor SPS for Main compatibility. CABAC and B frames
+are unavailable. For VBR the driver tracks spent bits and updates the VSP
+target every 15 frames. Peak bitrate is a control target, not a hard cap.
 Use raw Annex B output. The encoder generates its own headers. The FFmpeg
 packed-header warning is expected.
 
@@ -150,7 +156,8 @@ ffprobe -v error -count_frames -show_entries stream=width,height,nb_read_frames 
 
 For Chrome 159 ARM64 install p30-chrome-vsp from p30-packages after updating
 libva-sprd-vsp. Exit all Chrome processes and reopen from the desktop. The
-desktop override selects the P30 GBM backend and AcceleratedVideoEncoder
+1-3 desktop override selects the P30 GBM backend, AcceleratedVideoEncoder
+and ChromeOSHWVBREncoding
 only for Chrome. Removing p30-chrome-vsp restores the stock desktop entry.
 For direct testing from the driver repository use
 
@@ -158,10 +165,10 @@ For direct testing from the driver repository use
 GBM_BACKEND=p30 GBM_BACKENDS_PATH=/usr/lib/p30/gbm python tests/p30_browser_vaapi_test.py --only chrome
 ```
 
-Use WebCodecs with `codec: 'avc1.42001f'`, `bitrateMode: 'constant'` and
+Use WebCodecs with `avc1.42001f` or `avc1.4d001f`, constant or variable bitrate and
 `hardwareAcceleration: 'prefer-hardware'`. At 640×360 and 800 kbit/s the
 test checks 12 decoded black/white frames and counts VSP interrupts.
-Default variable bitrate, H.264 Main, VP8 and VP9 encoding are unsupported.
+All four H.264 cases passed on Chrome 159. VP8 and VP9 remain decode-only.
 Arch Linux ARM Chromium 159.0.8154.112 returned unsupported for the same
 CBR test with zero VSP interrupts. The working result applies to Google Chrome
 159.0.8154.112. WebRTC negotiation and individual sites remain untested.

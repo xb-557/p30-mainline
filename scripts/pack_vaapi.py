@@ -117,15 +117,15 @@ def driver_meta() -> dict:
     return {
         "name": "libva-sprd-vsp",
         "version": DRIVER_VERSION,
-        "release": "1",
-        "summary": "VA-API hardware video decode driver for UNISOC UMS9230 (VSP IP20)",
+        "release": "3",
+        "summary": "VA-API hardware video decode and H.264 encode driver for UNISOC UMS9230 (VSP IP20)",
         "description": (
             "Open-source VA-API driver for the UNISOC UMS9230 / T606 VSP IP20 "
             "decoder on mainline Linux (/dev/sprd_vsp). Decodes H.264, HEVC, "
             "VP8 and VP9 to linear NV12 DMA-BUFs exported through "
             "VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME_2 for zero-copy Panfrost / "
             "Wayland presentation. Requires the non-free p30-vsp-vendor "
-            "runtime in /usr/lib/p30/vsp."),
+            "runtime in /usr/lib/p30/vsp. H.264 encoding also needs the prepared AVC encoder."),
         "license": "MIT",
         "maintainer": "Codex <codex@localhost>",
         "url": "https://github.com/teclast-p30-mainline",
