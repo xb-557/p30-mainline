@@ -95,7 +95,7 @@ OV5675 和 OV02A10 共享采集路径，验收时逐个打开。
 1. `p30-libcamera` 0.7.2-5 和 `p30-snapshot` 1-4（不再设置 GST_DEBUG，仅 Snapshot 桌面和 D-Bus 入口加载 EGL 配置兼容库，使用 GL，回退可装 1-2）。前摄单独补偿 180°。关闭音视频程序后执行 `systemctl --user daemon-reload && systemctl --user restart wireplumber`，重新登录以刷新桌面和 D-Bus 入口。使用桌面相机图标启动。直接运行 snapshot 不会套用应用专用渲染设置。
 2. `p30-boot-android` 提供“重启到安卓”。先用 `sudo p30-boot-android --dry-run` 检查。仅适用于 P5Y6 原厂分区布局。确认重启会备份并更新 misc 的 32 字节启动记录，保存工作后再操作。已验证副本读写，实机只做了预演。
 3. `p30-control-center` 提供电量区间、旁路、亮度、CPU 调频及相机设置。管理操作使用当前设备已有的 sudo 权限，未添加授权规则。流畅模式通过 WirePlumber 限制相机输出至 960×540，影响拍照和视频通话。全分辨率模式取消限制。切换会重启 WirePlumber。
-4. 可选 `p30-chrome`。使用官方 ARM64 包，另需安装 libva-sprd-vsp 和本机私有解码运行库。独立安装 Chrome，保留 Chromium。下载地址随版本滚动，校验不符时需核对上游版本及摘要再更新配方。软件包需自行更新。测试中 Chrome 的 H.264、VP9 和 HEVC 使用硬解，VP8 使用软解。WebCodecs 硬件编码尚不可用。
+4. 浏览器请自行安装。需要 NV12 兼容后端时，安装独立的 `p30-gbm` 并按下文配置启动参数。
 
 ## P30 camera and hardware encoding
 
@@ -162,10 +162,19 @@ in its launcher. Chrome is optional.
 When migrating from `p30-chrome-vsp` 1-3 or earlier, first remove that package
 with `sudo pacman -R p30-chrome-vsp` to release the shared library path.
 Build and install `p30-gbm` with `makepkg -si` in its recipe directory.
-Chrome 159 users can then install `p30-chrome-vsp` 1-4 and restart Chrome
-from the desktop. This launcher enables AcceleratedVideoEncoder and
-ChromeOSHWVBREncoding. To remove Chrome while keeping the backend, use
-`sudo pacman -R p30-chrome-vsp p30-chrome` if both packages are installed.
+
+Install your preferred browser separately. For example, to select the backend
+for one Chromium desktop launcher, keep its existing arguments and prefix
+the executable with the two GBM variables:
+
+```ini
+Exec=/usr/bin/env GBM_BACKENDS_PATH=/usr/lib/p30/gbm GBM_BACKEND=p30 /usr/bin/chromium %U
+```
+
+For Chrome or Thorium, use the executable and arguments from its own launcher.
+Chrome 159 encoding tests also used
+`--enable-features=AcceleratedVideoEncoder,ChromeOSHWVBREncoding`.
+Available codecs depend on the browser build. Restart the browser fully.
 
 For direct testing from the driver repository use
 
@@ -226,10 +235,8 @@ p30-camera to enable the fast camera shortcut.
 On Denial, Chromium 159 can connect directly even when v2rayN has set
 `org.gnome.system.proxy` to manual. Setting `XDG_CURRENT_DESKTOP=Denial:GNOME`
 for the browser lets it read those settings without a fixed proxy address.
-The P30 Chromium build recipe and p30-chrome-vsp 1-4 include this in their
-desktop entries. For stock Arch Chromium or an existing Chrome installation,
-run the following as the desktop user. It preserves the P30 Chrome GPU flags
-and skips existing user overrides.
+Run the following as the desktop user for an installed Chromium or Chrome.
+It keeps existing launch arguments and skips user overrides.
 
 ```bash
 dest="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
