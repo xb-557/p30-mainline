@@ -1,7 +1,7 @@
 {
   "name": "p30-device-support",
   "version": "0.158",
-  "release": "1",
+  "release": "3",
   "summary": "Teclast P30 (P5Y6 / UMS9230) mainline Linux device support",
   "description": "Distro-agnostic systemd services, ALSA UCM2, WirePlumber/PipeWire audio routing, NetworkManager Wi-Fi defaults, and suspend hooks for Teclast P30 (P5Y6) running mainline Linux.",
   "license": "GPL-2.0-only",
