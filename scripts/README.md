@@ -9,7 +9,7 @@
 | `pack_vaapi.py` | 打包 VA-API 驱动（`libva-sprd-vsp`，MIT）与本地 VSP 原厂运行库（`p30-vsp-vendor`，非自由，不入库） | 否 |
 | `p30_flash.py` | 安全刷写守卫：通过 `--serial` 或 `P30_SERIAL` 指定设备、校验 LK fastboot、仅允许刷 `boot_b` | 是（fastboot） |
 | `p30_control.py` / `p30_sendfile.py` | USB ACM 串口救砖控制与文件传输 | 是（串口） |
-| `p30_sleep_report.py` | 离线核验长睡 dmesg 休眠区间、RCU 停滞与看门狗重载 | 否 |
+| `p30_sleep_report.py` | 离线核验 dmesg 休眠模式、区间内 CPU 下线与恢复、RCU 停滞和看门狗重载 | 否 |
 
 ## 环境变量
 
